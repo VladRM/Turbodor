@@ -11,7 +11,12 @@ h1{font-family:"Arial Black","Avenir Next",Arial,sans-serif;font-style:italic;le
 h1 b{display:block;color:#ffce30;font-weight:inherit}.tag{letter-spacing:.16em;font-size:.73em;text-transform:uppercase;background:#103262;color:#fff;display:inline-block;padding:.52em 1.25em;border-radius:40px}
 .panel{padding:1.05em 1.15em 1.15em;border-radius:26px;background:#f8feffff;box-shadow:0 7px 0 #3379a7,0 15px 40px #06326035;border:3px solid white}
 #box .panel{margin:1.75em auto 0;max-width:21em}p{margin:.5em 0 .95em;font-size:.85em;line-height:1.4}#box button{width:100%;margin-bottom:.65em;display:flex;align-items:center;justify-content:center;gap:.6em;font-weight:900}#box button:not(.hot){background:#dff4ff;box-shadow:0 4px #a4d3ee;font-size:.85em}
-svg{width:1.25em;height:1.25em;fill:currentColor}label{display:flex;justify-content:center;align-items:center;font-size:.8em;gap:.55em;margin-top:.85em;cursor:pointer}input{width:1.4em;height:1.4em;accent-color:#1477da;margin:0}small{display:block;font-size:.67em;line-height:1.4;margin-top:.75em;color:#3a6380}
+svg{width:1.25em;height:1.25em;fill:currentColor}label{display:flex;justify-content:center;align-items:center;font-size:.8em;gap:.55em;margin-top:.85em;cursor:pointer}input[type="checkbox"]{width:1.4em;height:1.4em;accent-color:#1477da;margin:0}small{display:block;font-size:.67em;line-height:1.4;margin-top:.75em;color:#3a6380}
+#user-box{margin-bottom:.55em}
+#player{width:100%;font:inherit;font-size:.82em;font-weight:800;color:#112e52;background:#eef9ff;border:2px solid #b9dff5;border-radius:13px;padding:.5em .8em;text-align:center;user-select:text;outline:none}
+#player:focus{border-color:#0b84e8;background:#fff}
+#cal-bar{display:flex;align-items:center;justify-content:space-between;gap:.5em;margin-bottom:.6em;padding:.3em .55em;border-radius:12px;background:#e4f8ea;border:1.5px solid #96ddb0;font-size:.73em;color:#145b33}
+#box #recal{width:auto;margin:0;padding:.28em .7em;border-radius:10px;font-size:.95em;background:#fff;box-shadow:0 2px #96ddb0;color:#112e52}
 #full,#pause{font-size:20px;position:absolute;right:1.8vw;top:1.8vh;min-width:48px;padding:.52em;border-radius:14px}#pause{right:calc(1.8vw + 56px)}
 #hud{font-size:clamp(14px,2.4vh,24px);pointer-events:none}#hud button{pointer-events:auto}.pill{background:#102952ed;color:white;box-shadow:0 4px 0 #06234944;border-radius:18px;padding:.62em 1em;text-align:center}
 #hud-left{position:absolute;top:1.8vh;left:1.8vw;display:flex;flex-direction:column;align-items:flex-start;gap:.45em}
@@ -35,10 +40,12 @@ svg{width:1.25em;height:1.25em;fill:currentColor}label{display:flex;justify-cont
 <h1>TURBO <b>TUDOR</b></h1>
 <div class="panel">
 <p>Ai 60 de secunde să aduni cristale.<br>La 5 reușite la rând, vine dragonul!</p>
+<div id="user-box"><input id="player" type="text" maxlength="20" placeholder="Jucător (ex. Tudor)" list="players" autocomplete="off" aria-label="Nume jucător"><datalist id="players"></datalist></div>
+<div id="cal-bar" hidden><span id="cal-badge">✓ Calibrare salvată</span><button type="button" id="recal">Recalibrează</button></div>
 <button class="hot" id="cam"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="15" height="14" rx="3"/><path d="M17 10L23 6V18L17 14Z"/></svg> Joacă prin mișcare</button>
 <button id="key"><svg viewBox="0 0 24 24"><path d="M6 3L21 12L6 21Z"/></svg> Joacă din taste</button>
 <label><input id="bonus" type="checkbox">Scut bonus · ridică ambele mâini</label>
-<small>Camera are nevoie de internet pentru încărcarea modelului. Imaginile sunt procesate local.</small>
+<small>Camera are nevoie de internet pentru încărcarea modelului. Imaginile și calibrarea sunt salvate local.</small>
 </div></div></section>
 <div id="hud" hidden>
 <div id="hud-left">
@@ -3915,7 +3922,8 @@ const ui={
  time:$('#time'),prog:$('#progress'),pts:$('#pts'),combo:$('#combo'),
  hit:$('#hit'),cue:$('#cue'),cueText:$('#cue span'),cueBar:$('#cue div'),tips:$('#tips'),
  hud:$('#hud'),home:$('#home'),shade:$('#shade'),title:$('#title'),msg:$('#message'),
- info:$('#info'),actions:$('#actions'),preview:$('#preview'),live:$('#live'),status:$('#status'),err:$('#error')
+ info:$('#info'),actions:$('#actions'),preview:$('#preview'),live:$('#live'),status:$('#status'),err:$('#error'),
+ player:$('#player'),players:$('#players'),calBar:$('#cal-bar'),recal:$('#recal')
 };
 const scene=new T.Scene(),eye=new T.PerspectiveCamera(54,1,.08,165);
 scene.fog=new T.Fog(0x9ce2ff,22,86);
@@ -4268,7 +4276,7 @@ function home(){
  stopCam();mode='home';ui.shade.hidden=ui.hud.hidden=true;ui.home.hidden=false;
  keys.clear();lane=target=camX=camRoll=shake=landBounce=petIntro=0;wasAir=false;hasPet=false;
  elapsed=0;duck=false;jump=protection=spark=-5;hero.position.x=0;nextIdx=0;hudCache={};
- clean();updateSky(0);dirtyRender=true
+ clean();updateSky(0);syncProfileUI();dirtyRender=true
 }
 function ready(resume=false){
  mode='count';wait=resume?2.4:3;lost=0;lastSeen=performance.now();dirtyRender=true;
@@ -4289,9 +4297,19 @@ function pause(msg='Pregătit să continui?'){
  buttons.push(['Meniu',home]);panel('Pauză',msg,buttons,usingCam?'Camera rămâne activă până revii la meniu.':'')
 }
 function finish(){
- mode='end';ui.hud.hidden=true;const cam=usingCam;stopCam();dirtyRender=true;
- let record=points;try{const k='turbo-tudor-'+cam+'-'+bonus.checked;record=Math.max(points,Number(localStorage.getItem(k))||0);localStorage.setItem(k,record)}catch{}
- panel(hasPet?'Dragonul a sosit!':'Ai terminat cursa!',points+' cristale  ·  Record '+record,[['Încă o cursă',cam?openCam:()=>ready()],['Meniu',home]],passed+' din '+events.length+' obstacole trecute. Cea mai lungă serie a fost de '+best+'.')
+ mode='end';ui.hud.hidden=true;const cam=usingCam;
+ if(cam)ui.preview.hidden=true;else stopCam();
+ dirtyRender=true;
+ let record=points;
+ try{
+  const k='turbo-tudor-rec-'+activePlayer+'-'+cam+'-'+bonus.checked;
+  const legacy=activePlayer==='Jucător'?Number(localStorage.getItem('turbo-tudor-'+cam+'-'+bonus.checked))||0:0;
+  record=Math.max(points,Number(localStorage.getItem(k))||0,legacy);
+  localStorage.setItem(k,record)
+ }catch{}
+ const buttons=cam?[['Încă o cursă',()=>openCam(false)],['Recalibrează',()=>openCam(true)],['Meniu',home]]:[['Încă o cursă',()=>ready()],['Meniu',home]];
+ const who=activePlayer!=='Jucător'?activePlayer+' · ':'';
+ panel(hasPet?'Dragonul a sosit!':'Ai terminat cursa!',who+points+' cristale  ·  Record '+record,buttons,passed+' din '+events.length+' obstacole trecute. Cea mai lungă serie a fost de '+best+'.')
 }
 function leap(){if(elapsed-jump>.71)jump=elapsed}
 function shield(){if(!bonus.checked||elapsed<recharge)return;protection=elapsed+1.65;recharge=elapsed+12}
@@ -4499,8 +4517,9 @@ function pose(dt){
  renderer.render(scene,eye)
 }
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
-$('#pause').onclick=()=>pause();$('#key').onclick=()=>ready();$('#cam').onclick=()=>openCam();
+$('#pause').onclick=()=>pause();$('#key').onclick=()=>ready();$('#cam').onclick=()=>openCam(false);ui.recal.onclick=()=>openCam(true);
 window.addEventListener('keydown',e=>{
+ if(document.activeElement===ui.player)return;
  if(e.code==='Escape'||e.code==='KeyP'){if(mode==='pause')ready(true);else if(mode==='play'||mode==='count')pause();else home();return}
  if(!['count','play'].includes(mode)||usingCam)return;
  if(!['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))return;
@@ -4510,16 +4529,52 @@ window.addEventListener('keydown',e=>{
  if(e.code==='ArrowUp'&&mode==='play')leap();if(e.code==='Space'&&mode==='play')shield()
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(['play','count'].includes(mode))pause();else if(['cal','loading','test'].includes(mode))home()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(['play','count'].includes(mode))pause();else if(['cal','loading','test'].includes(mode))home();else if(mode==='end'&&usingCam)stopCam()}});
 window.addEventListener('pagehide',()=>stopCam());
-let detector,stream,session=0,lastVideo=-1,inferTime=0,base,samples=[],armed=true,hands=false,lastSeen=0,retry=false,seen=new Set(),endTest=0;
+const CAL_KEY='turbo-tudor-cal-v1';
+let detector,stream,session=0,lastVideo=-1,inferTime=0,base=null,samples=[],armed=true,hands=false,lastSeen=0,retry=false,seen=new Set(),endTest=0,activePlayer='Jucător',calStore={active:'Jucător',profiles:{}};
+function normName(s){const t=(s||'').trim().replace(/\s+/g,' ');return t||'Jucător'}
+function validBase(b){
+ return !!(b&&typeof b==='object'&&['x','y','w','h'].every(k=>typeof b[k]==='number'&&Number.isFinite(b[k]))&&b.x>=.15&&b.x<=.85&&b.y>=.15&&b.y<=.85&&b.w>=.05&&b.w<=.7&&b.h>=.08&&b.h<=.8)
+}
+function loadCalStore(){
+ try{
+  const d=JSON.parse(localStorage.getItem(CAL_KEY)||'{}');
+  const profiles={};
+  if(d&&d.profiles&&typeof d.profiles==='object'){
+   for(const [k,v] of Object.entries(d.profiles))if(validBase(v))profiles[normName(k)]={x:v.x,y:v.y,w:v.w,h:v.h}
+  }
+  return {active:typeof d?.active==='string'?normName(d.active):'Jucător',profiles}
+ }catch{return {active:'Jucător',profiles:{}}}
+}
+function saveCalStore(){try{localStorage.setItem(CAL_KEY,JSON.stringify(calStore))}catch{}}
+function syncProfileUI(){
+ activePlayer=normName(ui.player.value);
+ const saved=calStore.profiles[activePlayer];
+ base=validBase(saved)?{...saved}:null;
+ ui.calBar.hidden=!base;
+ ui.players.replaceChildren();
+ for(const name of Object.keys(calStore.profiles)){
+  if(name==='Jucător')continue;
+  const o=document.createElement('option');o.value=name;ui.players.append(o)
+ }
+}
+const onPlayerChange=()=>{calStore.active=normName(ui.player.value);saveCalStore();syncProfileUI()};
+ui.player.addEventListener('input',onPlayerChange);
+ui.player.addEventListener('change',onPlayerChange);
 function stopCam(){
  session++;usingCam=false;stream?.getTracks().forEach(t=>t.stop());stream=null;V.srcObject=null;V.hidden=true;ui.preview.hidden=true;ui.live.append(V);lastVideo=-1
 }
 function failure(e){
- stopCam();ui.hud.hidden=true;mode='error';panel('Camera nu e disponibilă',e.name==='NotAllowedError'?'Verifică permisiunea pentru cameră în Chrome.':'Deschide fișierul în Chrome, cu internet activ și camera liberă.',[['Reîncearcă',openCam],['Joacă din taste',()=>ready()],['Meniu',home]],'Modul din taste funcționează și offline.')
+ stopCam();ui.hud.hidden=true;mode='error';panel('Camera nu e disponibilă',e.name==='NotAllowedError'?'Verifică permisiunea pentru cameră în Chrome.':'Deschide fișierul în Chrome, cu internet activ și camera liberă.',[['Reîncearcă',()=>openCam(false)],['Joacă din taste',()=>ready()],['Meniu',home]],'Modul din taste funcționează și offline.')
 }
-async function openCam(){
+async function openCam(forceCal=false){
+ activePlayer=normName(ui.player.value);calStore.active=activePlayer;saveCalStore();syncProfileUI();
+ if(stream&&usingCam&&V.readyState>=2){
+  if(!forceCal&&validBase(base)){target=0;armed=true;hands=false;duck=false;ready(false)}
+  else calibrate(false);
+  return
+ }
  stopCam();const id=session;mode='loading';ui.home.hidden=true;dirtyRender=true;
  panel('Pregătim camera','Se încarcă detectorul de mișcare…',[['Înapoi',home]],'Eliberează loc în jurul tău. Alege un loc în care se văd capul și genunchii.')
  try{
@@ -4541,7 +4596,9 @@ async function openCam(){
  const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:320},height:{ideal:240},facingMode:'user'},audio:false});
  if(id!==session){s.getTracks().forEach(t=>t.stop());return}
  stream=s;V.srcObject=s;V.hidden=false;await V.play();if(id!==session)return;
- usingCam=true;calibrate(false)
+ usingCam=true;
+ if(!forceCal&&validBase(base)){target=0;armed=true;hands=false;duck=false;ready(false)}
+ else calibrate(false)
  }catch(e){if(id===session)failure(e)}
 }
 function calibrate(resume){
@@ -4568,6 +4625,9 @@ function motion(l,t){
   ui.info.textContent='Calibrare '+Math.min(100,Math.round(ms/18))+'%';
   if(ms<1800||samples.length<10)return;
   base={};for(let k of ['x','y','w','h'])base[k]=samples.reduce((v,s)=>v+s[k],0)/samples.length;
+  calStore.active=activePlayer;
+  calStore.profiles[activePlayer]={...base};
+  saveCalStore();syncProfileUI();
   target=0;armed=true;hands=false;mode='test';lastSeen=t;
   panel('Încearcă mișcările','Fă câte un pas în fiecare parte, o săritură mică și o aplecare. Cursa va porni singură.',[['Pornește',()=>ready(retry)],['Recalibrează',()=>calibrate(retry)],['Meniu',home]]);
   return
@@ -4610,6 +4670,9 @@ function frame(t){
  if(!frozen&&(mode==='play'||mode==='count'))run(dt);
  pose(mode==='pause'||frozen?0:dt);requestAnimationFrame(frame)
 }
+calStore=loadCalStore();
+ui.player.value=calStore.active==='Jucător'?'':calStore.active;
+syncProfileUI();
 home();requestAnimationFrame(frame);
 
 })();
